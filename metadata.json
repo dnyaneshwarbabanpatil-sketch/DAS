@@ -1,0 +1,11 @@
+{
+  "name": "Remix: DAS Search Engine",
+  "description": "A modern, clean, and futuristic search engine inspired by Google, featuring AI suggestions, dark mode, and seamless search history.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

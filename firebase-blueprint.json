@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user preferences and basic info.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLogin": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "SearchHistory": {
+      "title": "Search History",
+      "description": "Records individual search queries per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "query": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["web", "images", "videos", "news", "maps"] }
+      },
+      "required": ["userId", "query", "timestamp"]
+    },
+    "TrendingSearch": {
+      "title": "Trending Search",
+      "description": "Global popular searches.",
+      "type": "object",
+      "properties": {
+        "query": { "type": "string" },
+        "count": { "type": "number" },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      },
+      "required": ["query", "count"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Private user profile data."
+    },
+    "history/{historyId}": {
+      "schema": "SearchHistory",
+      "description": "User specific search history."
+    },
+    "trending/{trendingId}": {
+      "schema": "TrendingSearch",
+      "description": "Global trending searches."
+    }
+  }
+}

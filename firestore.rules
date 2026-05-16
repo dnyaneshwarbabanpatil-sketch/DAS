@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives & Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 256
+        && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 100))
+        && (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 1000));
+    }
+
+    function isValidHistory(data) {
+      return data.userId == request.auth.uid
+        && data.query is string && data.query.size() <= 500
+        && data.timestamp == request.time
+        && data.keys().hasAll(['userId', 'query', 'timestamp']);
+    }
+
+    function isValidTrending(data) {
+      return data.query is string && data.query.size() <= 500
+        && data.count is number && data.count >= 0
+        && data.keys().hasAll(['query', 'count']);
+    }
+
+    // --- Match Blocks ---
+
+    // User profiles (Split Collection Strategy: Profile is private to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'lastLogin', 'theme']);
+    }
+
+    // Search History
+    match /history/{historyId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(historyId) && isSignedIn() && isValidHistory(incoming());
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Trending searches
+    match /trending/{trendingId} {
+      allow read: if true; // Publicly available for suggestions
+      allow create: if isSignedIn() && isValidTrending(incoming()) && incoming().count == 1;
+      allow update: if isSignedIn() && isValidTrending(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'lastUpdated'])
+        && incoming().count == existing().count + 1
+        && incoming().lastUpdated == request.time;
+    }
+  }
+}
